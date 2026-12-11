@@ -2,17 +2,58 @@
 
 | | |
 |---|---|
-| **Produk** | Web GIS Stunting Kabupaten Pemalang 2024 |
-| **Versi dokumen** | 2.1 (amandemen atas v2.0; revisi atas PRD v1 di `../PRD.md`) |
-| **Status** | Disetujui untuk implementasi |
-| **Tanggal** | 25 November 2026 |
+| **Produk** | Web GIS Stunting & Sanitasi Kabupaten Pemalang 2024 |
+| **Versi dokumen** | 3.0 (amandemen atas v2.0; revisi atas PRD v1 di `../PRD.md`) |
+| **Status** | Diimplementasikan |
+| **Tanggal** | 11 Desember 2026 |
 | **Pemilik** | Awanda Rosi Firdaus (NPM 24670105) |
 | **Lokasi kode** | `webgis-stunting-pemalang/` |
 | **Sumber analisis** | `output/Pemalang_Stunting_Sanitasi_2024_join.gpkg`, QGIS 3.44.16 |
 
 ---
 
-## Amandemen v2.1 — sanitasi = variabel biasa (25 November 2026)
+## Amandemen v3.0 — selaras artikel: stunting + 9 indikator sanitasi & kuadran (11 Desember 2026)
+
+Artikel terbaru — *"Analisis Spasial Prevalensi Stunting dan Hubungannya dengan
+Sanitasi di Kabupaten Pemalang Tahun 2024 Menggunakan QGIS"* — menempatkan
+stunting sebagai **fokus utama** dan **sembilan indikator sanitasi** sebagai
+**konteks keterkaitan** (bukan penjelas kausal). Web GIS diselaraskan agar
+isinya cocok dengan artikel tersebut. Amandemen ini **menggantikan Amandemen
+v2.1**:
+
+1. **Kembali ke kuadran median split sebagai penanda prioritas.** Kuadran
+   dibentuk dari median prevalensi stunting (8,60%) × median cakupan sanitasi
+   layak (71,33%): Prioritas Utama (stunting tinggi, sanitasi rendah), Stunting
+   Tinggi, Waspada, dan Relatif Aman. Field data `prioritas` diganti `kuadran`.
+2. **Registry determinan (95 variabel) dan panel "uji determinan + regresi"
+   dihapus.** Yang dipetakan adalah **sembilan indikator sanitasi**: sanitasi
+   layak, sanitasi aman, sanitasi bersama, sanitasi belum layak, akses sanitasi
+   total, jamban sendiri (SBS), pengelolaan air limbah domestik rumah tangga
+   (PALDRT), cuci tangan pakai sabun (CTPS), dan desa lima pilar STBM.
+3. **Layer peta menjadi tiga**: prevalensi stunting, sanitasi (sembilan
+   indikator pilih-pilih; kelas kuantil dihitung dari data; ramp Blues), dan
+   kuadran prioritas (empat warna kategori).
+4. **Korelasi dilaporkan eksploratif di panel Info**, dengan koreksi
+   Benjamini–Hochberg; tidak ada indikator yang signifikan (**q terkecil
+   0,590**). Panel Info juga memuat ringkasan rentang sembilan indikator
+   (Tabel 1 artikel) dan definisi kuadran.
+5. **Indeks Kapasitas Layanan dan rujukan 95 variabel/FDR dihapus** dari data,
+   KPI, tabel, peta, unduhan, dan seluruh teks.
+6. Tabel Home mengkolomkan **kuadran** (bukan tingkat prioritas); kartu KPI
+   menampilkan Prioritas Utama dan jumlah kecamatan dengan sanitasi layak di
+   bawah median.
+
+Butir PRD v2.0/v2.1 di bawah yang bertentangan dengan daftar ini (§2.4 uji
+determinan, §2.6 indeks kapasitas layanan, FR-02/FR-04/FR-05, §6.2
+`determinan.json`) **digantikan oleh amandemen ini**; teks aslinya dipertahankan
+sebagai riwayat keputusan.
+
+---
+
+## Amandemen v2.1 — sanitasi = variabel biasa (25 November 2026) · digantikan oleh v3.0
+
+> **Riwayat:** Amandemen ini digantikan oleh **Amandemen v3.0** di atas. Isinya
+> dipertahankan sebagai catatan keputusan, bukan sebagai ketentuan yang berlaku.
 
 Setelah v2.0 diimplementasikan, sanitasi masih mendapat posisi istimewa:
 ia menentukan kuadran 2×2, punya diagram sebar sendiri, dan menjadi titik

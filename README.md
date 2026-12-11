@@ -1,11 +1,12 @@
-# Web GIS Stunting Kabupaten Pemalang 2024
+# Web GIS Stunting & Sanitasi Kabupaten Pemalang 2024
 
 Web GIS dan dashboard analitik untuk prevalensi balita stunting di 14
-kecamatan Kabupaten Pemalang. **Stunting adalah satu-satunya outcome yang
-dipetakan; sanitasi adalah satu dari 95 determinan yang diuji sebagai faktor
-penjelas**, bukan variabel kedua yang setara. Angka bersumber dari **Profil
-Kesehatan Kabupaten Pemalang 2024** (Dinas Kesehatan Kabupaten Pemalang);
-batas administrasi dari **LapakGIS** (WGS84 / EPSG:4326).
+kecamatan Kabupaten Pemalang. **Stunting adalah fokus studi; sembilan indikator
+sanitasi ditelaah sebagai konteks keterkaitannya**, bukan variabel penjelas
+tunggal. Penanda prioritas memakai **kuadran median split** (stunting tinggi ×
+sanitasi layak rendah). Angka bersumber dari **Profil Kesehatan Kabupaten
+Pemalang 2024** (Dinas Kesehatan Kabupaten Pemalang); batas administrasi dari
+**LapakGIS** (WGS84 / EPSG:4326).
 
 Dibuat untuk tugas mata kuliah Sistem Informasi Geografis —
 Awanda Rosi Firdaus (NPM 24670105).
@@ -28,9 +29,10 @@ npm run prepare-data   # regenerasi public/data/ dari Shapefile sumber
 (`../Kecamatan_Pemalang_Stunting_Sanitasi_2024.shp`), jadi Shapefile sumber
 harus tetap ada di sana. Skrip ini **tidak memerlukan GDAL, QGIS, atau
 mapshaper** — parsing SHP/DBF ditulis sendiri dengan Node murni, tanpa
-dependensi tambahan. Perintah yang sama juga menulis
-`public/data/determinan.json` (95 uji determinan, 6 model regresi, 7 baris
-registry anomali), sehingga panel Info tidak memuat angka statistik di HTML.
+dependensi tambahan. Ringkasan sembilan indikator sanitasi dan korelasinya
+(termasuk koreksi Benjamini–Hochberg) dihitung di peramban dari GeoJSON yang
+sama, sehingga tidak ada berkas statistik terpisah yang bisa menyimpang dari
+peta.
 
 **Peta interaktif memakai sumber data yang sama dengan seluruh dashboard.**
 Panel Peta dirender Leaflet dari `public/data/kecamatan.geojson`. Berkas PNG
@@ -39,8 +41,8 @@ hanya sebagai lampiran cetak laporan. Bila data berubah, perbarui dua hal:
 `npm run prepare-data` **dan** ekspor ulang layout QGIS (langkah lengkap di
 `public/peta/README.md`).
 
-Rujukan dokumen: PRD v2 di [`PRD.md`](PRD.md) dan PRD v1 di
-[`../PRD.md`](../PRD.md).
+Rujukan dokumen: PRD di [`PRD.md`](PRD.md) (lihat amandemen terbaru di
+bagian atas).
 
 ---
 
@@ -51,8 +53,7 @@ webgis-stunting-pemalang/
 ├─ public/
 │  ├─ data/
 │  │  ├─ kecamatan.geojson        14 poligon + atribut (391 KB, 40 KB brotli)
-│  │  ├─ kecamatan.csv            tabel atribut untuk diunduh ulang
-│  │  └─ determinan.json          95 uji + regresi + anomali (lazy load)
+│  │  └─ kecamatan.csv            tabel atribut untuk diunduh ulang
 │  ├─ media/                      6 berkas foto (WebP), total 680 KB
 │  │                              · 2 hero (lebar/sempit), 2 pita, 2 masthead
 │  └─ peta/                       4 layout QGIS cetak (PNG 3507×2480)
@@ -64,12 +65,12 @@ webgis-stunting-pemalang/
 │  ├─ tokens.js                  baca token warna dari CSS, simpan preferensi tema
 │  ├─ data/
 │  │  ├─ load.js                 fetch + cache GeoJSON
-│  │  ├─ classify.js             kelas kuantil 5 + tingkat prioritas + kuantil generik
-│  │  ├─ determinan.js           registry 9 determinan yang punya nilai per kecamatan
-│  │  └─ stats.js                KPI, ringkasan, peringkat
+│  │  ├─ classify.js             kelas kuantil 5 + kuadran median split + kuantil generik
+│  │  ├─ sanitasi.js             registry 9 indikator sanitasi per kecamatan
+│  │  └─ stats.js                KPI, ringkasan, kuadran, korelasi (Pearson + BH)
 │  ├─ map/
 │  │  ├─ init.js                 peta, basemap, kontrol
-│  │  ├─ layers.js               definisi 4 layer + ramp QGIS (Reds/Blues/RdYlGn/prioritas)
+│  │  ├─ layers.js               definisi 3 layer + ramp QGIS (Reds/Blues/kuadran)
 │  │  ├─ choropleth.js           gaya polygon, tooltip, popup
 │  │  ├─ legend.js               legenda dinamis
 │  │  └─ interactions.js         hover, klik, sinkron tabel
@@ -82,12 +83,11 @@ webgis-stunting-pemalang/
 │  │  ├─ filters.js              filter kelas kerentanan
 │  │  ├─ table.js                tabel: cari, urut, filter
 │  │  ├─ galeri.js                foto sebagai bagian tata letak + kreditnya
-│  │  ├─ info.js                 uji determinan, regresi, registry anomali
+│  │  ├─ info.js                 ringkasan 9 indikator sanitasi + korelasi eksploratif
 │  │  └─ export.js               unduh GeoJSON + CSV
 │  └─ state/store.js             state tunggal (layer aktif, kecamatan terpilih)
 ├─ scripts/
-│  ├─ prepare-data.mjs           SHP/DBF → GeoJSON + CSV, tanpa GDAL
-│  └─ prepare-determinan.mjs     uji determinan + regresi + anomali
+│  └─ prepare-data.mjs           SHP/DBF + CSV → GeoJSON + CSV, tanpa GDAL
 └─ vite.config.js
 ```
 
@@ -103,7 +103,7 @@ sama, sehingga perubahan tampilan tidak butuh refactor lintas modul.
 
 | Sumber | Dipakai untuk | Syarat |
 | :--- | :--- | :--- |
-| Profil Kesehatan Kabupaten Pemalang 2024 | Angka stunting (Tabel 48) dan sanitasi (Tabel 81) | Kutip Dinas Kesehatan |
+| Profil Kesehatan Kabupaten Pemalang 2024 | Angka stunting dan sembilan indikator sanitasi (Tabel 81/82) | Kutip Dinas Kesehatan |
 | LapakGIS | Batas administrasi kecamatan, EPSG:4326 | Sebutkan sumber |
 | Esri Canvas (Light/Dark Gray) | Basemap dasar | Atribusi pada peta |
 | Esri World Imagery | Citra satelit | Atribusi pada peta |
@@ -218,11 +218,10 @@ Ketentuan yang dipegang:
 
 Panel **Peta** memakai **peta Leaflet interaktif** (`src/map/*`) yang digambar
 dari `public/data/kecamatan.geojson`: bisa digeser, di-zoom, berganti layer,
-berganti basemap, dan diklik per kecamatan. Empat layer tersedia di kanvas yang
-sama: **prevalensi stunting** (fokus studi), **determinan** (sembilan variabel
-yang punya nilai per kecamatan, dipilih lewat dropdown — sanitasi layak salah
-satunya), **tingkat prioritas** (4 warna kategori), dan **indeks kapasitas
-layanan**.
+berganti basemap, dan diklik per kecamatan. Tiga layer tersedia di kanvas yang
+sama: **prevalensi stunting** (fokus studi), **sanitasi** (sembilan indikator
+yang punya nilai per kecamatan, dipilih lewat dropdown), dan **kuadran
+prioritas** (4 warna kategori dari median split stunting × sanitasi layak).
 Klik satu poligon menyorot baris tabel, grafik, dan kartu "Kecamatan terpilih".
 Peta ini memakai 5 kelas Quantile dan ramp warna yang sama dengan QGIS.
 
@@ -241,28 +240,31 @@ bagian [Catatan metodologi](#catatan-metodologi).
 
 Halaman **Info** di aplikasi memuat penjelasan lengkap. Ringkasnya:
 
-**Nilai sanitasi melebihi 100%.** Warungpring tercatat 111,77%. Persentase
-mustahil melebihi 100%; penyebab paling mungkin adalah penyebut `jumlah_kk`
-yang tidak konsisten antar-baris puskesmas pada Tabel 81 mentah. Nilai
-**ditampilkan apa adanya** agar konsisten dengan peta pada laporan cetak, tetapi:
+**Nilai sanitasi melebihi 100%.** Beberapa angka melewati 100%: Warungpring
+pada sanitasi layak (111,77%), akses sanitasi total (157,14%), dan jamban
+sendiri (156,94%), serta Ulujami pada desa lima pilar STBM (111,11%).
+Persentase mustahil melebihi 100%; penyebab paling mungkin adalah penyebut
+`jumlah_kk` yang tidak konsisten antar-baris puskesmas. Nilai **ditampilkan apa
+adanya** agar konsisten dengan peta pada laporan cetak, tetapi:
 
-- skala warna diklasifikasi pada rentang tetap 0–100%, sehingga nilai ini jatuh
-  di luar kelas teratas dan terlihat menonjol;
-- diberi penanda ⚠ pada tooltip, popup, dan kartu terpilih untuk setiap
-  determinan yang nilainya di atas 100%;
+- layer sanitasi memakai kelas kuantil yang dihitung dari 14 nilai kecamatan,
+  sehingga nilai tertinggi tetap masuk kelas teratas;
+- diberi penanda ⚠ pada popup dan kartu terpilih untuk indikator yang nilainya
+  di atas 100%;
 - dicatat eksplisit di halaman Info.
 
-**Tidak ada determinan yang signifikan, dan itu ditampilkan sebagai temuan.**
-Uji terhadap 95 variabel determinan — sanitasi di antaranya, diperlakukan sama
-seperti variabel lain — tidak menemukan satu pun yang signifikan setelah
-koreksi Benjamini–Hochberg. Karena itu seluruh analisis diberi label
-eksploratif, hasil regresi dilaporkan sebagai nominal, dan tidak ada grafik
-korelasi dua-variabel di dashboard: hubungan tiap determinan dibaca di panel
-Info, bukan diangkat menjadi narasi tunggal. Rinciannya ada di panel Info.
+**Tidak ada indikator sanitasi yang signifikan, dan itu ditampilkan sebagai
+temuan.** Korelasi sembilan indikator sanitasi terhadap prevalensi stunting —
+uji eksploratif dengan koreksi Benjamini–Hochberg — tidak menemukan satu pun
+yang signifikan (q terkecil 0,590). Karena itu seluruh analisis diberi label
+eksploratif, dan tidak ada grafik korelasi dua-variabel di dashboard: ringkasan
+serta korelasinya dibaca di panel Info, bukan diangkat menjadi narasi tunggal.
+Sanitasi ditampilkan sebagai konteks keterkaitan, bukan sebab-akibat. Rinciannya
+ada di panel Info.
 
 **Peta memakai warna QGIS apa adanya; grafik memakai ramp tema.** Isi poligon
 disalin dari proyek QGIS — *Reds* lima kelas untuk stunting dan *Blues* lima
-kelas untuk layer determinan — dengan garis batas #232323 seperti outline
+kelas untuk layer sanitasi — dengan garis batas #232323 seperti outline
 layout cetak.
 Ramp ini **tidak ikut tema**: satu kelas selalu berwarna sama di terang dan
 gelap, sehingga arti warnanya tidak terbalik saat tema berganti dan peta di
