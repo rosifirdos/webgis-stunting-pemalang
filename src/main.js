@@ -22,7 +22,7 @@ import {
 import { jalankanUnduh } from "./ui/export.js";
 import { initFoto } from "./ui/galeri.js";
 import { initScrollAnimation } from "./ui/scroll.js";
-import { initInfo } from "./ui/info.js";
+import { initInfo, gambarInfo } from "./ui/info.js";
 
 import { initTema, siklusTema, onTema, isGelap, getMode } from "./tokens.js";
 import { buatPeta, ukuranUlang } from "./map/init.js";
@@ -105,8 +105,8 @@ async function mulai() {
     initTema();
     initTombolTema();
     initTabs();
-    // Panel Info memuat determinan.json sendiri saat tabnya dibuka; tidak
-    // menunggu GeoJSON supaya tabel metode bisa tampil lebih dulu.
+    // Bagian statis panel Info (definisi kelas & kuadran) tampil lebih dulu;
+    // tabel sembilan indikator dan korelasinya menunggu GeoJSON.
     initInfo();
     // Foto mengisi slot tata letak yang sudah ada di HTML dan tidak
     // bergantung pada data, jadi dipasang sebelum GeoJSON selesai dimuat
@@ -131,11 +131,14 @@ async function mulai() {
        "Ringkasan Kabupaten Pemalang" akan menyesatkan. */
     gambarKpi(semua);
 
+    /* --- panel Info: ringkasan sanitasi & korelasi ------------------------- */
+    gambarInfo(semua);
+
     /* --- filter ------------------------------------------------------------ */
     initFilter(semua.length);
 
     /* --- peta -------------------------------------------------------------- */
-    // Break kuantil layer determinan dihitung dari data yang sama dengan
+    // Break kuantil layer sanitasi dihitung dari data yang sama dengan
     // poligon, jadi baris harus terpasang sebelum peta digambar.
     setDataPeta(semua);
     const peta = buatPeta(document.getElementById("kanvas-peta"), { gelap: isGelap() });

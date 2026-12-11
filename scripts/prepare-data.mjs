@@ -30,7 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bacaCsv, kunci } from "./lib/csv.mjs";
-import { prioritas } from "../src/data/classify.js";
+import { kuadran } from "../src/data/classify.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Berkas sumber mentah (Shapefile/DBF dari QGIS) tinggal di folder induk repo,
@@ -231,18 +231,18 @@ const FIELDS = [
   ["balita_ukur", "balita_tb", "number", "dbf"],
   ["sanitasi_pct", "pct_sn_lyk", "number", "dbf"],
   ["sanitasi_jml", "san_layak", "number", "dbf"],
-  ["sanitasi_aman_pct", "sanitasi_aman_pct", "number", "csv"],
   ["jumlah_kk", "jml_kk", "number", "dbf"],
   ["jml_desa", "jml_desa", "number", "dbf"],
-  ["asi_eksklusif_pct", "asi_eksklusif_pct", "number", "csv"],
-  ["catin_anemia_pct", "catin_anemia_pct", "number", "csv"],
-  ["balita_ds_pct", "balita_ds_pct", "number", "csv"],
-  ["prioritas", null, "derived", "-"],
-  ["idx_layanan", null, "derived", "-"],
-  // Field lama yang masih dipakai tabel/peta jelajah (tidak ada di §6.1).
-  ["kk_sbs_pct", "pct_sbs", "number", "dbf"],
-  ["kk_ctps_pct", "pct_ctps", "number", "dbf"],
-  ["pilar5_pct", "pilar5_des", "number", "dbf"],
+  // Sembilan indikator sanitasi yang tersedia per kecamatan (lihat artikel).
+  ["sanitasi_aman_pct", "sanitasi_aman_pct", "number", "csv"],
+  ["sanitasi_bersama_pct", "sanitasi_bersama_pct", "number", "csv"],
+  ["sanitasi_belum_layak_pct", "sanitasi_belum_layak_pct", "number", "csv"],
+  ["total_akses_sanitasi_pct", "total_akses_sanitasi_pct", "number", "csv"],
+  ["kk_sbs_pct", "kk_sbs_pct", "number", "csv"],
+  ["kk_paldrt_pct", "kk_paldrt_pct", "number", "csv"],
+  ["kk_ctps_pct", "kk_ctps_pct", "number", "csv"],
+  ["pilar5_pct", "desa_5pilar_stbm_pct", "number", "csv"],
+  ["kuadran", null, "derived", "-"],
 ];
 
 /** Angka dari CSV: kosong/NaN -> null, bukan 0 (0 bisa berarti nilai nyata). */
@@ -253,7 +253,7 @@ function angkaCsv(csvRow, kolom) {
   return Number.isFinite(v) ? v : null;
 }
 
-function buildProperties(row, csvRow, idxLayanan) {
+function buildProperties(row, csvRow) {
   const props = {};
 
   for (const [out, src, kind, sumber] of FIELDS) {
@@ -271,26 +271,20 @@ function buildProperties(row, csvRow, idxLayanan) {
         v = Number(row[src]);
         if (!Number.isFinite(v)) v = 0;
       }
-
-      // pilar5_des tersimpan sebagai jumlah desa, bukan persen.
-      if (out === "pilar5_pct") {
-        v = row.jml_desa ? (v / row.jml_desa) * 100 : 0;
-      }
       props[out] = Number(v.toFixed(2));
     } else {
       props[out] = String((sumber === "csv" ? csvRow?.[src] : row[src]) ?? "").trim();
     }
   }
 
-  // Turunan: tingkat prioritas (dari kelas prevalensi) + indeks kapasitas
-  // layanan (4 desimal).
-  props.prioritas = prioritas(props);
-  props.idx_layanan = idxLayanan;
+  // Turunan: kuadran prioritas dari median stunting x median sanitasi layak
+  // (lihat src/data/classify.js). Tidak ada indeks gabungan maupun pembobotan.
+  props.kuadran = kuadran(props);
   return props;
 }
 
 // ---------------------------------------------------------------------------
-// 4b. Join DBF <-> CSV + indeks kapasitas layanan
+// 4b. Join DBF <-> CSV
 // ---------------------------------------------------------------------------
 const { rows } = readDbf(SRC_DBF);
 const csvRows = bacaCsv(fs.readFileSync(SRC_CSV, "utf8"));
@@ -311,94 +305,6 @@ if (tanpaPasangan.length || csvYatim.length) {
 }
 if (rows.length !== 14) {
   throw new Error(`Diharapkan 14 kecamatan di DBF, ditemukan ${rows.length}`);
-}
-
-const POS = [
-  "asi_eksklusif_pct",
-  "k4_pct",
-  "imunisasi_idl_pct",
-  "sanitasi_aman_pct",
-  "kk_ctps_pct",
-];
-const NEG = ["babs_terbuka_pct", "catin_anemia_pct", "bblr_pct"];
-
-/**
- * Indeks Kapasitas Layanan: rata-rata z-skor bertanda 8 variabel.
- *
- * z memakai simpangan baku POPULASI (bukan sampel) supaya sama dengan
- * perhitungan QGIS pada GPKG. Pembagi rata-rata adalah 8 (banyaknya
- * variabel), bukan 5 dan 3: nilai GPKG `idx_determinan` hanya cocok bila
- * seluruh variabel berbobot sama, dan membagi per kelompok membuat rentang
- * indeks ±1,2 (bukan ±0,6) serta mengubah urutan kecamatan.
- * Fixture di bawah dikunci ke GPKG; bila asersi gagal, rumus yang diperbaiki,
- * bukan angkanya.
- */
-function hitungIdxLayanan() {
-  const semua = [...POS, ...NEG];
-  const data = rows.map((r) => {
-    const c = csvByKey.get(kunci(r.WADMKC));
-    const nilai = {};
-    for (const f of semua) {
-      const v = angkaCsv(c, f);
-      if (v === null) {
-        throw new Error(`Nilai ${f} kosong untuk ${r.WADMKC}`);
-      }
-      nilai[f] = v;
-    }
-    return { nama: r.WADMKC, nilai };
-  });
-
-  const stat = {};
-  for (const f of semua) {
-    const v = data.map((d) => d.nilai[f]);
-    const mean = v.reduce((a, b) => a + b, 0) / v.length;
-    const pstdev = Math.sqrt(
-      v.reduce((a, x) => a + (x - mean) ** 2, 0) / v.length
-    );
-    stat[f] = { mean, pstdev };
-  }
-
-  const z = (d, f) => (d.nilai[f] - stat[f].mean) / stat[f].pstdev;
-
-  return new Map(
-    data.map((d) => {
-      const zPos = POS.map((f) => z(d, f));
-      const zNeg = NEG.map((f) => -z(d, f));
-      const idx = [...zPos, ...zNeg].reduce((a, b) => a + b, 0) / semua.length;
-      return [d.nama, Number(idx.toFixed(4))];
-    })
-  );
-}
-
-const idxByNama = hitungIdxLayanan();
-
-const FIXTURE_IDX = {
-  Belik: 0.59,
-  Bodeh: 0.51,
-  Pemalang: 0.33,
-  Petarukan: 0.21,
-  Moga: 0.11,
-  Taman: 0.09,
-  Bantarbolang: -0.03,
-  Ampelgading: -0.06,
-  Pulosari: -0.14,
-  Watukumpul: -0.19,
-  Comal: -0.21,
-  Randudongkal: -0.25,
-  Warungpring: -0.37,
-  Ulujami: -0.59,
-};
-
-const idxMeleset = Object.entries(FIXTURE_IDX).filter(
-  ([nama, harap]) => Math.abs(idxByNama.get(nama) - harap) > 0.01
-);
-if (idxMeleset.length) {
-  throw new Error(
-    "Fixture idx_layanan tidak cocok: " +
-      idxMeleset
-        .map(([n, h]) => `${n} harap ${h} dapat ${idxByNama.get(n)}`)
-        .join("; ")
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -425,11 +331,7 @@ rows.forEach((row, i) => {
   cleanVerts += countVertices(geometry);
   features.push({
     type: "Feature",
-    properties: buildProperties(
-      row,
-      csvByKey.get(kunci(row.WADMKC)),
-      idxByNama.get(row.WADMKC)
-    ),
+    properties: buildProperties(row, csvByKey.get(kunci(row.WADMKC))),
     geometry,
   });
 });
@@ -468,25 +370,24 @@ console.log("Konversi selesai (Node, tanpa GDAL)");
 console.log("-----------------------------------------------");
 console.log(`  fitur            : ${features.length}`);
 console.log(`  join DBF<->CSV   : ${rows.length}/14 cocok`);
-console.log(`  fixture idx      : ${Object.keys(FIXTURE_IDX).length}/14 cocok (±0,01)`);
 console.log(`  vertex asli      : ${rawVerts}`);
 console.log(`  vertex akhir     : ${cleanVerts}  (-${pct}% titik kolinear dibuang)`);
 console.log(`  ${OUT_GEOJSON}  ${kb(OUT_GEOJSON)}`);
 console.log(`  ${OUT_CSV}  ${kb(OUT_CSV)}`);
 console.log("");
 
-const hitungPrioritas = {};
+const hitungKuadran = {};
 for (const f of features) {
-  const q = f.properties.prioritas;
-  hitungPrioritas[q] = (hitungPrioritas[q] ?? 0) + 1;
+  const q = f.properties.kuadran;
+  hitungKuadran[q] = (hitungKuadran[q] ?? 0) + 1;
 }
-console.log("Tingkat prioritas (dari kelas prevalensi):");
-for (const [q, n] of Object.entries(hitungPrioritas).sort()) {
+console.log("Kuadran prioritas (median stunting 8,60% x sanitasi layak 71,33%):");
+for (const [q, n] of Object.entries(hitungKuadran).sort()) {
   console.log(`  ${q.padEnd(22)} ${n}`);
 }
 console.log("");
 console.log("Ringkasan nilai (urut stunting menurun):");
-console.log("  kecamatan        stunting%   sanitasi%   prioritas            idx");
+console.log("  kecamatan        stunting%   sanitasi%   kuadran");
 for (const f of [...features].sort(
   (a, b) => b.properties.stunting_pct - a.properties.stunting_pct
 )) {
@@ -494,7 +395,7 @@ for (const f of [...features].sort(
   console.log(
     `  ${p.kecamatan.padEnd(16)} ${String(p.stunting_pct).padStart(7)} ${String(
       p.sanitasi_pct
-    ).padStart(11)}   ${p.prioritas.padEnd(22)} ${String(p.idx_layanan).padStart(7)}`
+    ).padStart(11)}   ${p.kuadran}`
   );
 }
 
@@ -561,9 +462,8 @@ if (over100.length) {
 }
 
 // ---------------------------------------------------------------------------
-// 8. Turunan untuk panel Info
-//    Dipanggil paling akhir supaya `npm run prepare-data` tetap satu perintah,
-//    dan kegagalan join/geometri di atas menghentikan seluruh pipeline sebelum
-//    determinan.json ikut ditulis.
+// 8. Catatan
+//    Ringkasan sembilan indikator sanitasi dan korelasinya (termasuk koreksi
+//    Benjamini-Hochberg) dihitung di peramban dari GeoJSON yang sama, sehingga
+//    tidak ada berkas statistik terpisah yang bisa menyimpang dari peta.
 // ---------------------------------------------------------------------------
-await import("./prepare-determinan.mjs");

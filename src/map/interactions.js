@@ -3,10 +3,10 @@ import { angka } from "../data/stats.js";
 import { isGelap } from "../tokens.js";
 import {
   panelAktif,
-  panelDeterminanAktif,
+  panelSanitasiAktif,
   nilaiTeks,
 } from "./layers.js";
-import { DETERMINAN, FIELD_BAWAAN } from "../data/determinan.js";
+import { SANITASI, FIELD_BAWAAN } from "../data/sanitasi.js";
 import { pilih as pilihPeta, muatSemua } from "./choropleth.js";
 import { gambarLegenda } from "./legend.js";
 import { pasangBasemap, perbaruiTemaBasemap, punyaVersiGelap } from "./init.js";
@@ -21,12 +21,6 @@ import { pasangBasemap, perbaruiTemaBasemap, punyaVersiGelap } from "./init.js";
 
 let rowsRef = [];
 let pindahTabKe = () => {};
-
-/** Indeks kapasitas selalu bertanda, mis. "+0,33" atau "−0,21". */
-const idxTeksLayanan = (v) => {
-  const n = Number(v);
-  return `${n > 0 ? "+" : ""}${angka(n, 3)}`;
-};
 
 export function initKontrolPeta({ rows, pindahTab }) {
   rowsRef = rows;
@@ -43,30 +37,30 @@ export function initKontrolPeta({ rows, pindahTab }) {
     });
   }
 
-  // --- pemilih variabel determinan ---
+  // --- pemilih indikator sanitasi ---
   // Daftar opsi dibangun dari registry, bukan ditulis di HTML, supaya label,
   // satuan, dan ketelitian angka tidak pernah berbeda antar-tempat.
-  const pilihDeterminan = document.getElementById("determinan-pilih");
-  if (pilihDeterminan) {
-    pilihDeterminan.replaceChildren(
-      ...DETERMINAN.map((d) => {
+  const pilihSanitasi = document.getElementById("sanitasi-pilih");
+  if (pilihSanitasi) {
+    pilihSanitasi.replaceChildren(
+      ...SANITASI.map((d) => {
         const opsi = document.createElement("option");
         opsi.value = d.field;
         opsi.textContent = `${d.label} (${d.satuan.trim() || "indeks"})`;
         return opsi;
       })
     );
-    pilihDeterminan.value = getState().determinan ?? FIELD_BAWAAN;
+    pilihSanitasi.value = getState().sanitasi ?? FIELD_BAWAAN;
 
-    // Mengganti variabel otomatis mengaktifkan layer determinan: pilihan
+    // Mengganti indikator otomatis mengaktifkan layer sanitasi: pilihan
     // pengguna tidak boleh diam-diam tidak berefek karena radio masih di
     // layer lain.
-    pilihDeterminan.addEventListener("change", () => {
-      const radioDet = document.querySelector(
-        'input[name="layer"][value="determinan"]'
+    pilihSanitasi.addEventListener("change", () => {
+      const radioSan = document.querySelector(
+        'input[name="layer"][value="sanitasi"]'
       );
-      if (radioDet) radioDet.checked = true;
-      setState({ layer: "determinan", determinan: pilihDeterminan.value });
+      if (radioSan) radioSan.checked = true;
+      setState({ layer: "sanitasi", sanitasi: pilihSanitasi.value });
       gambarLegenda();
       const live = document.getElementById("peta-pengumuman");
       if (live) live.textContent = `Layer peta aktif: ${panelAktif().judul}`;
@@ -138,15 +132,14 @@ function perbaruiKartuTerpilih(nama) {
 
   isi("terpilih-nama", row.kecamatan);
   isi("terpilih-stunting", `${angka(row.stunting_pct, 2)}% (kelas ${row.kelas}/5)`);
-  isi("terpilih-prioritas", row.prioritas);
-  isi("terpilih-kapasitas", idxTeksLayanan(row.idx_layanan));
+  isi("terpilih-kuadran", row.kuadran);
 
-  // Baris determinan mengikuti variabel yang sedang dipilih, bukan sanitasi
-  // saja - supaya kartu ini tidak kembali memberi satu variabel posisi khusus.
-  const det = panelDeterminanAktif();
-  const nilaiDet = nilaiTeks(row, det);
-  isi("terpilih-determinan-label", det.judul.replace(/ \(determinan\)$/, ""));
-  isi("terpilih-determinan", `${nilaiDet.teks}${nilaiDet.diLuarSkala ? " ⚠" : ""}`);
+  // Baris sanitasi mengikuti indikator yang sedang dipilih, bukan sanitasi
+  // layak saja - supaya kartu ini tidak memberi satu indikator posisi khusus.
+  const san = panelSanitasiAktif();
+  const nilaiSan = nilaiTeks(row, san);
+  isi("terpilih-sanitasi-label", san.judul.replace(/ \(konteks sanitasi\)$/, ""));
+  isi("terpilih-sanitasi", `${nilaiSan.teks}${nilaiSan.diLuarSkala ? " ⚠" : ""}`);
 
   const tautan = document.getElementById("terpilih-detail");
   if (tautan) tautan.setAttribute("aria-label", `Lihat ${row.kecamatan} di tabel data`);
@@ -155,9 +148,8 @@ function perbaruiKartuTerpilih(nama) {
   // ambigu ketika layer diganti.
   const JUDUL = {
     stunting: "Stunting",
-    determinan: det.judul.replace(/ \(determinan\)$/, ""),
-    prioritas: "Tingkat prioritas",
-    kapasitas: "Kapasitas layanan",
+    sanitasi: san.judul.replace(/ \(konteks sanitasi\)$/, ""),
+    kuadran: "Kuadran prioritas",
   };
   const judul = kartu.querySelector("h3");
   if (judul) judul.textContent = `Terpilih · ${JUDUL[panel.nama] ?? panel.judul}`;

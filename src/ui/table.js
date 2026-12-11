@@ -10,10 +10,10 @@ import { KELAS_STUNTING } from "../data/classify.js";
  * tidak dimiliki peta, dan menjadi "tampilan tabel" yang membuat grafik tetap
  * terbaca tanpa bergantung pada warna (syarat aksesibilitas).
  *
- * Kolomnya hanya variabel fokus (stunting) dan turunannya (kelas, tingkat
- * prioritas). Determinan - sanitasi dan 94 lainnya - tidak
- * dikolomkan di sini supaya tidak tampil setara dengan outcome; semuanya
- * bisa diperiksa di panel Info dan di berkas unduhan (CSV/GeoJSON).
+ * Kolomnya hanya variabel fokus (stunting) dan turunannya (kelas, kuadran
+ * prioritas). Sembilan indikator sanitasi tidak dikolomkan di sini supaya
+ * tidak tampil setara dengan outcome; semuanya bisa diperiksa di panel Info
+ * dan di berkas unduhan (CSV/GeoJSON).
  *
  * Klik baris membuka detail sekaligus menyorot kecamatan di peta.
  */
@@ -24,18 +24,13 @@ const KOLOM = [
   { kunci: "stunting_jml", label: "Kasus", jenis: "angka" },
   { kunci: "balita_ukur", label: "Balita diukur", jenis: "angka" },
   { kunci: "kelas", label: "Kelas", jenis: "angka" },
-  { kunci: "prioritas", label: "Prioritas", jenis: "teks" },
+  { kunci: "kuadran", label: "Kuadran", jenis: "teks" },
 ];
 
 const sel = (teks, kelas = "") =>
   `<td class="px-4 py-2.5 ${kelas}">${teks}</td>`;
 
 const PANAH = { asc: "↑", desc: "↓" };
-
-const idxTeks = (v) => {
-  const n = Number(v);
-  return `${n > 0 ? "+" : ""}${angka(n, 3)}`;
-};
 
 let saatPilih = () => {};
 
@@ -81,19 +76,16 @@ function isiDetail(r) {
         </dd>
       </div>
       <div class="flex flex-wrap justify-between gap-x-3 sm:justify-start">
-        <dt class="text-[var(--color-ink-2)]">Prioritas</dt>
-        <dd class="font-medium">${r.prioritas}</dd>
+        <dt class="text-[var(--color-ink-2)]">Kuadran</dt>
+        <dd class="font-medium">${r.kuadran}</dd>
       </div>
       <div class="flex flex-wrap justify-between gap-x-3 sm:justify-start">
-        <dt class="text-[var(--color-ink-2)]">Kapasitas layanan</dt>
-        <dd class="tnum font-medium">
-          ${idxTeks(r.idx_layanan)}
-          <span class="font-normal text-[var(--color-ink-3)]">(indeks, bukan risiko)</span>
-        </dd>
+        <dt class="text-[var(--color-ink-2)]">Sanitasi layak</dt>
+        <dd class="tnum font-medium">${angka(r.sanitasi_pct, 2)}%</dd>
       </div>
       <div class="sm:col-span-2">
-        <dt class="text-[var(--color-ink-2)]">Alasan prioritas</dt>
-        <dd class="text-[var(--color-ink)]">${r.alasanPrioritas}</dd>
+        <dt class="text-[var(--color-ink-2)]">Dasar kuadran</dt>
+        <dd class="text-[var(--color-ink)]">${r.alasanKuadran}</dd>
       </div>
     </dl>`;
 }
@@ -119,7 +111,7 @@ export function gambarTabel(rows) {
       sel(angka(r.stunting_jml), "tnum text-right") +
       sel(angka(r.balita_ukur), "tnum text-right text-[var(--color-ink-2)]") +
       sel(selKelas(r)) +
-      sel(r.prioritas, "text-[var(--color-ink-2)]");
+      sel(r.kuadran, "text-[var(--color-ink-2)]");
 
     const detail = document.createElement("tr");
     detail.className =

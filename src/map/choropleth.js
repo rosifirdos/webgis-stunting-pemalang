@@ -1,12 +1,8 @@
 import L from "leaflet";
 import { token } from "../tokens.js";
-import { panelAktif, panelDeterminanAktif, warnaUntuk, nilaiTeks } from "./layers.js";
+import { panelAktif, panelSanitasiAktif, warnaUntuk, nilaiTeks } from "./layers.js";
 import { angka } from "../data/stats.js";
-import {
-  labelSingkat,
-  kelasKapasitas,
-  KELAS_STUNTING,
-} from "../data/classify.js";
+import { labelSingkat, KELAS_STUNTING } from "../data/classify.js";
 
 /**
  * Layer choropleth.
@@ -73,16 +69,15 @@ const barisDl = (label, nilai) =>
 
 function htmlPopup(feature) {
   const p = baris(feature);
-  const det = panelDeterminanAktif();
-  const nilaiDet = nilaiTeks(p, det);
-  const kelasKap = kelasKapasitas(p.idx_layanan);
-  const idxTeks = `${p.idx_layanan > 0 ? "+" : ""}${angka(p.idx_layanan, 2)}`;
+  const san = panelSanitasiAktif();
+  const nilaiSan = nilaiTeks(p, san);
 
-  // Empat baris popup: stunting (kelas), prioritas, kapasitas, dan determinan
-  // yang sedang dipilih di pengalih layer. Angka mentah tetap ditampilkan
-  // supaya bisa dikutip.
+  // Baris popup: stunting (fokus studi, dengan kelasnya), kuadran prioritas,
+  // sanitasi layak (sumbu kuadran), lalu indikator sanitasi yang sedang
+  // dipilih di pengalih layer. Angka mentah tetap ditampilkan supaya bisa
+  // dikutip.
   return `
-    <div style="min-width:214px">
+    <div style="min-width:224px">
       <p style="margin:0;font-size:14px;font-weight:600">${p.kecamatan}</p>
       <p style="margin:2px 0 0;font-size:11px;color:var(--color-ink-3)">
         Kecamatan &middot; Kabupaten Pemalang
@@ -96,19 +91,15 @@ function htmlPopup(feature) {
              KELAS_STUNTING
            )})</span>`
         )}
-        ${barisDl("Prioritas", p.prioritas)}
+        ${barisDl("Kuadran", p.kuadran)}
+        ${barisDl("Sanitasi layak", `${angka(p.sanitasi_pct, 2)}%`)}
         ${barisDl(
-          "Kapasitas",
-          `${idxTeks}
-           <span style="font-weight:400;color:var(--color-ink-3)">(kelas ${kelasKap}/5)</span>`
-        )}
-        ${barisDl(
-          det.judul.replace(/ \(determinan\)$/, ""),
-          `${nilaiDet.teks}${nilaiDet.diLuarSkala ? " ⚠" : ""}`
+          san.judul.replace(/ \(konteks sanitasi\)$/, ""),
+          `${nilaiSan.teks}${nilaiSan.diLuarSkala ? " ⚠" : ""}`
         )}
       </dl>
       ${
-        nilaiDet.diLuarSkala
+        nilaiSan.diLuarSkala
           ? `<p style="margin:9px 0 0;padding-top:8px;border-top:1px solid var(--color-hairline);font-size:11px;line-height:1.45;color:var(--color-ink-2)">
                ⚠ Nilai di atas 100% — dibaca sebagai capaian program, bukan proporsi rumah tangga.
              </p>`

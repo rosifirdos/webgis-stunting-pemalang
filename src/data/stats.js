@@ -1,9 +1,10 @@
 import {
   kelasStunting,
-  prioritas,
-  alasanPrioritas,
-  KATEGORI_PRIORITAS,
+  kuadran,
+  alasanKuadran,
+  KUADRAN,
 } from "./classify.js";
+import { SANITASI } from "./sanitasi.js";
 
 /**
  * Hitungan statistik. Semua angka dashboard berasal dari sini - tidak ada
@@ -14,17 +15,13 @@ import {
 export function siapkanBaris(features) {
   return features.map((f) => {
     const p = f.properties;
-    const idx = Number(p.idx_layanan);
     return {
       ...p,
       // Angka 1..5, dipakai langsung sebagai indeks ramp warna.
       kelas: kelasStunting(p.stunting_pct),
-      // Tingkat prioritas murni dari prevalensi stunting (lihat classify.js).
-      prioritas: prioritas(p),
-      alasanPrioritas: alasanPrioritas(p),
-      // Indeks Kapasitas Layanan dihitung di pipeline (QGIS & prepare-data).
-      // Fallback 0 hanya untuk GeoJSON lama yang belum punya field ini.
-      idx_layanan: Number.isFinite(idx) ? idx : 0,
+      // Kuadran dari median stunting x median sanitasi layak (lihat classify.js).
+      kuadran: kuadran(p),
+      alasanKuadran: alasanKuadran(p),
       // Angka bobot untuk rata-rata kabupaten (bukan rerata kecamatan).
       _kasus: p.stunting_jml,
       _diukur: p.balita_ukur,
@@ -72,8 +69,8 @@ export function pearson(rows, kx, ky) {
    t = r * sqrt((n-2)/(1-r^2)), lalu p dua sisi dari distribusi t.
    Fungsi beta tak-lengkap di bawah adalah implementasi Numerical Recipes
    (betacf + gammln) - tanpa dependency, akurat jauh di bawah 0,001 untuk
-   df >= 1. Nilai p HANYA untuk tampilan; klaim signifikansi tetap memakai
-   koreksi FDR dari pipeline (lihat determinan.json).
+   df >= 1. Nilai p dipakai untuk koreksi Benjamini-Hochberg atas sembilan
+   indikator sanitasi; hasilnya eksploratif dan tidak menyimpulkan kausalitas.
    -------------------------------------------------------------------------- */
 function gammln(xx) {
   const cof = [
@@ -150,14 +147,86 @@ export function pValue(r, n) {
   return Math.min(1, Math.max(0, p));
 }
 
-/** Jumlah kecamatan per tingkat prioritas, selalu memuat keempat kunci. */
-export function prioritasRingkas(rows) {
+/** Jumlah kecamatan per kuadran, selalu memuat keempat kunci. */
+export function kuadranRingkas(rows) {
   const hasil = {};
-  for (const k of KATEGORI_PRIORITAS) hasil[k.nilai] = 0;
+  for (const k of KUADRAN) hasil[k.nilai] = 0;
   for (const r of rows) {
-    if (r.prioritas in hasil) hasil[r.prioritas] += 1;
+    if (r.kuadran in hasil) hasil[r.kuadran] += 1;
   }
   return hasil;
+}
+
+/**
+ * Koreksi Benjamini-Hochberg atas daftar nilai p.
+ * Mengembalikan q untuk setiap p (urutan tetap seperti masukan).
+ */
+export function benjaminiHochberg(pValues) {
+  const m = pValues.length;
+  const urut = pValues
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => a.p - b.p);
+  const q = new Array(m).fill(1);
+  let qMin = 1;
+  for (let k = m - 1; k >= 0; k--) {
+    const { p, i } = urut[k];
+    const nilai = Math.min(1, (p * m) / (k + 1));
+    qMin = Math.min(qMin, nilai);
+    q[i] = qMin;
+  }
+  return q;
+}
+
+/**
+ * Koefisien Pearson antara prevalensi stunting dan tiap indikator sanitasi,
+ * lengkap dengan nilai p dua sisi dan q setelah koreksi Benjamini-Hochberg.
+ * Urut menaik menurut p (paling kuat lebih dulu) - seperti disajikan artikel.
+ */
+export function korelasiSanitasi(rows) {
+  const n = rows.length;
+  const dasar = SANITASI.map((d) => {
+    const r = pearson(rows, "stunting_pct", d.field);
+    return { ...d, r, p: pValue(r, n) };
+  });
+  const q = benjaminiHochberg(dasar.map((o) => o.p));
+  return dasar
+    .map((o, i) => ({ ...o, q: q[i], signifikan: q[i] < 0.05 }))
+    .sort((a, b) => a.p - b.p);
+}
+
+/** Ringkasan rentang tiap indikator sanitasi (Tabel 1 artikel). */
+export function ringkasanSanitasi(rows) {
+  return SANITASI.map((d) => {
+    const nilai = rows.map((r) => Number(r[d.field]));
+    let iMin = 0;
+    let iMaks = 0;
+    nilai.forEach((v, i) => {
+      if (v < nilai[iMin]) iMin = i;
+      if (v > nilai[iMaks]) iMaks = i;
+    });
+    return {
+      ...d,
+      min: nilai[iMin],
+      max: nilai[iMaks],
+      rata: rata(nilai),
+      kecTertinggi: rows[iMaks]?.kecamatan ?? "",
+      kecTerendah: rows[iMin]?.kecamatan ?? "",
+    };
+  });
+}
+
+/** Kecamatan bernilai lebih dari 100% pada indikator tertentu (anomali). */
+export function anomaliSanitasi(rows, ambang = 100) {
+  const hasil = [];
+  for (const d of SANITASI) {
+    for (const r of rows) {
+      const v = Number(r[d.field]);
+      if (Number.isFinite(v) && v > ambang) {
+        hasil.push({ field: d.field, label: d.label, kecamatan: r.kecamatan, nilai: v });
+      }
+    }
+  }
+  return hasil.sort((a, b) => b.nilai - a.nilai);
 }
 
 export function ringkas(rows) {

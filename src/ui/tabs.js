@@ -12,7 +12,7 @@ export function onPetaAktif(fn) {
   saatPetaAktif = fn;
 }
 
-/** Panel Info memuat determinan.json secara lazy saat pertama kali dibuka. */
+/** Callback saat tab Info diaktifkan (untuk kebutuhan lain di masa depan). */
 export function onInfoAktif(fn) {
   saatInfoAktif = fn;
 }

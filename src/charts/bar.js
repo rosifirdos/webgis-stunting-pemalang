@@ -15,9 +15,10 @@ import { palet, gayaTip, pluginLabelBatang } from "./base.js";
  * Kenapa batang, bukan peta saja: peringkat adalah pertanyaan "siapa yang
  * paling tinggi", sedangkan peta menjawab "di mana". Keduanya dibutuhkan.
  *
- * Satu seri saja (stunting). Faktor penjelas - sanitasi maupun lainnya -
- * tidak digambar di grafik ini; perbandingannya dianalisis di panel Info
- * (uji determinan 95 variabel), bukan dihimpitkan ke peringkat.
+ * Satu seri saja (stunting). Sembilan indikator sanitasi tidak digambar di
+ * grafik ini; keterkaitannya dianalisis di panel Info (korelasi eksploratif,
+ * tanpa satu pun yang signifikan setelah koreksi Benjamini-Hochberg), bukan
+ * dihimpitkan ke peringkat.
  *
  * Warna batang mengikuti kelas kecamatan (atribut wilayah itu sendiri), bukan
  * peringkatnya, sehingga memfilter data tidak mengecat ulang sisanya.
@@ -121,7 +122,7 @@ export function gambarBar(rows, { onPilih } = {}) {
               return [
                 `${angka(r.stunting_pct, 2)}% balita stunting`,
                 `${angka(r.stunting_jml)} dari ${angka(r.balita_ukur)} balita diukur`,
-                `Kelas ${r.kelas}/5 — ${labelSingkat(r.kelas)} · ${r.prioritas}`,
+                `Kelas ${r.kelas}/5 — ${labelSingkat(r.kelas)} · ${r.kuadran}`,
               ];
             },
           },
@@ -149,6 +150,7 @@ export function tabelBar(rows) {
             <th scope="col" class="py-2 pr-3 font-medium">Kecamatan</th>
             <th scope="col" class="py-2 pr-3 text-right font-medium">Stunting</th>
             <th scope="col" class="py-2 pr-3 text-right font-medium">Kelas</th>
+            <th scope="col" class="py-2 pr-3 font-medium">Kuadran</th>
           </tr>
         </thead>
         <tbody>
@@ -162,6 +164,7 @@ export function tabelBar(rows) {
               <td class="py-1.5 pr-3 text-right text-[var(--color-ink-2)]">${
                 KELAS_STUNTING[r.kelas - 1]?.label ?? `Kelas ${r.kelas}`
               }</td>
+              <td class="py-1.5 pr-3 text-[var(--color-ink-2)]">${r.kuadran}</td>
             </tr>`
             )
             .join("")}

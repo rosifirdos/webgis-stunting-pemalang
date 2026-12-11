@@ -1,9 +1,9 @@
 /**
- * Klasifikasi 5 kelas kuantil + tingkat prioritas intervensi.
+ * Klasifikasi 5 kelas kuantil, kuadran prioritas, dan konstanta median.
  *
  * Semua break dan label kelas tinggal di satu modul ini supaya peta,
  * legenda, tabel, grafik, dan unduhan tidak pernah menunjuk kelas yang
- * berbeda. Nilainya HARUS identik dengan break QGIS - break yang sama dipakai
+ * berbeda. Nilanya HARUS identik dengan break QGIS - break yang sama dipakai
  * ekspor QGIS, sehingga warna di web dan di peta cetak cocok.
  *
  * Kelas dikembalikan sebagai ANGKA 1..5, bukan string. Ini disengaja: warna
@@ -13,19 +13,17 @@
  * Label tetap berupa teks ("Kelas 1 — sangat rendah" dst.) agar warna bukan
  * satu-satunya pembeda kelas (aksesibilitas).
  *
- * Prioritas intervensi murni mengikuti beban prevalensi stunting per
- * kecamatan. Tidak ada faktor penjelas tunggal - sanitasi maupun lainnya -
- * yang ikut menentukan kategori ini; hubungan tiap determinan dengan
- * stunting dibahas terpisah di panel Info (uji determinan).
+ * Kuadran mengikuti artikel: stunting tinggi/rendah (median 8,60%) disilangkan
+ * dengan sanitasi layak tinggi/rendah (median 71,33%). Sanitasi adalah konteks
+ * keterkaitan, bukan variabel penjelas kausal; kuadran dipakai untuk menandai
+ * wilayah prioritas, bukan untuk menyimpulkan sebab-akibat.
  */
 
 export const BREAK_STUNTING = [5.294, 7.396, 9.132, 12.176];
-/**
- * Break Indeks Kapasitas Layanan, diambil dari renderer QGIS (Quantile,
- * 5 kelas). Enam angka di README (`-0,5877 / ... / 0,5869`) adalah min +
- * empat break + max; empat break itulah yang dipakai di sini.
- */
-export const BREAK_KAPASITAS = [-0.2237, -0.1262, 0.0641, 0.2566];
+
+/** Median yang dipakai membagi sumbu kuadran (dari analisis QGIS). */
+export const MEDIAN_STUNTING = 8.6;
+export const MEDIAN_SANITASI = 71.33;
 
 /** Format angka gaya Indonesia dengan dua desimal (mis. 5.294 -> "5,29"). */
 const desimal = (v) =>
@@ -51,19 +49,15 @@ export function kelasStunting(pct) {
   return kelasDariBreak(pct, BREAK_STUNTING);
 }
 
-export function kelasKapasitas(idx) {
-  return kelasDariBreak(idx, BREAK_KAPASITAS);
-}
-
 /**
- * Klasifikasi generik untuk layer determinan.
+ * Klasifikasi generik untuk layer indikator sanitasi.
  *
- * Determinannya 9 variabel (yang punya nilai per kecamatan), dan tidak ada
- * satu pun yang mendapat break tulis tangan. Break kuantil dihitung dari
- * nilai 14 kecamatan dengan metode yang sama seperti renderer QGIS
- * (kuantil tipe 7): untuk sanitasi layak hasilnya persis
- * 55,506 / 64,24 / 71,46 / 76,55 - jadi warna web tetap cocok dengan peta
- * cetak tanpa menaruh angka sanitasi di kode.
+ * Sembilan indikator sanitasi yang punya nilai per kecamatan dipetakan dengan
+ * satu mekanisme yang sama; tidak ada satu pun yang mendapat break tulis
+ * tangan. Break kuantil dihitung dari nilai 14 kecamatan dengan metode yang
+ * sama seperti renderer QGIS (kuantil tipe 7): untuk sanitasi layak hasilnya
+ * persis 55,506 / 64,24 / 71,46 / 76,55 - jadi warna web tetap cocok dengan
+ * peta cetak tanpa menaruh angka sanitasi di kode.
  */
 export function breakKuantil(nilai, jumlahKelas = 5) {
   const urut = nilai
@@ -91,7 +85,7 @@ export function kelasDariKuantil(nilai, breaks) {
   return kelasDariBreak(nilai, breaks);
 }
 
-const LABEL_DETERMINAN = [
+const LABEL_KUANTIL = [
   "Kelas 1 — terendah",
   "Kelas 2 — rendah",
   "Kelas 3 — sedang",
@@ -100,9 +94,10 @@ const LABEL_DETERMINAN = [
 ];
 
 /**
- * Lima kelas + teks rentangnya untuk sebuah determinan. Label sengaja netral
- * ("terendah"–"tertinggi"), bukan "buruk/baik": arah tiap determinan berbeda,
- * dan legenda tidak boleh menghakimi variabel yang tidak sedang dibahas.
+ * Lima kelas + teks rentangnya untuk sebuah indikator sanitasi. Label sengaja
+ * netral ("terendah"–"tertinggi"), bukan "buruk/baik": arah tiap indikator
+ * berbeda, dan legenda tidak boleh menghakimi variabel yang tidak sedang
+ * dibahas.
  */
 export function susunKelasDeterminan(
   breaks,
@@ -120,7 +115,7 @@ export function susunKelasDeterminan(
     return `${fmt(breaks[i - 1])} – ${fmt(breaks[i])}${satuan}`;
   };
 
-  return LABEL_DETERMINAN.map((label, i) => ({
+  return LABEL_KUANTIL.map((label, i) => ({
     tingkat: i + 1,
     label,
     min: i === 0 ? null : breaks[i - 1],
@@ -136,27 +131,12 @@ function rentang(i, breaks) {
   return `${desimal(breaks[i - 1])} – ${desimal(breaks[i])}%`;
 }
 
-/** Rentang indeks (bukan persen); nilai kapasitas bisa negatif. */
-function rentangIndeks(i, breaks) {
-  if (i === 0) return `< ${desimal(breaks[0])}`;
-  if (i === breaks.length) return `≥ ${desimal(breaks[breaks.length - 1])}`;
-  return `${desimal(breaks[i - 1])} – ${desimal(breaks[i])}`;
-}
-
 const LABEL_STUNTING = [
   "Kelas 1 — sangat rendah",
   "Kelas 2 — rendah",
   "Kelas 3 — sedang",
   "Kelas 4 — tinggi",
   "Kelas 5 — sangat tinggi",
-];
-
-const LABEL_KAPASITAS = [
-  "Kelas 1 — kapasitas paling rendah",
-  "Kelas 2 — rendah",
-  "Kelas 3 — sedang",
-  "Kelas 4 — tinggi",
-  "Kelas 5 — kapasitas paling tinggi",
 ];
 
 function susunKelas(labels, breaks, rentangFn = rentang) {
@@ -171,73 +151,76 @@ function susunKelas(labels, breaks, rentangFn = rentang) {
 
 export const KELAS_STUNTING = susunKelas(LABEL_STUNTING, BREAK_STUNTING);
 
-/**
- * Indeks Kapasitas Layanan: nilai TINGGI berarti kapasitas layanan lebih baik.
- * Ini bukan indeks risiko. Lihat catatan efek deteksi di panel Info.
- */
-export const KELAS_KAPASITAS = susunKelas(
-  LABEL_KAPASITAS,
-  BREAK_KAPASITAS,
-  rentangIndeks
-);
-
 /** Label tanpa awalan "Kelas n — " untuk ruang sempit (popup, tooltip). */
 export function labelSingkat(tingkat, daftar = KELAS_STUNTING) {
   const k = daftar[Number(tingkat) - 1];
   return k ? k.label.replace(/^Kelas \d+ — /, "") : "";
 }
 
-/**
- * Tingkat prioritas intervensi, murni dari kelas prevalensi stunting.
- * Empat kategori agar tetap ringkas di legenda; kelas 1-2 digabung karena
- * keduanya sama-sama di bawah rerata kabupaten.
- */
-export const KATEGORI_PRIORITAS = [
+/* --------------------------------------------------------------------------
+   Kuadran prioritas (median split)
+   --------------------------------------------------------------------------
+   Empat kuadran dari silangan median prevalensi stunting (8,60%) dan median
+   cakupan sanitasi layak (71,33%). Ini yang dipakai artikel sebagai dasar
+   penentuan wilayah prioritas - bukan pemodelan sebab-akibat.
+   -------------------------------------------------------------------------- */
+export const KUADRAN = [
   {
     nilai: "1 Prioritas Utama",
     label: "Prioritas Utama",
-    singkat: "Prioritas Utama",
-    ket: "prevalensi ≥ 12,18% (kelas 5)",
-    kelas: [5],
+    nama: "Stunting tinggi · sanitasi layak rendah",
+    ket: "stunting ≥ 8,60% dan sanitasi layak < 71,33%",
     warna: "#b2182b",
   },
   {
-    nilai: "2 Prioritas Menengah",
-    label: "Prioritas Menengah",
-    singkat: "Prioritas Menengah",
-    ket: "9,13 – 12,18% (kelas 4)",
-    kelas: [4],
+    nilai: "2 Stunting Tinggi",
+    label: "Stunting Tinggi",
+    nama: "Stunting tinggi · sanitasi layak tinggi",
+    ket: "stunting ≥ 8,60% dan sanitasi layak ≥ 71,33%",
     warna: "#f4a582",
   },
   {
-    nilai: "3 Pemantauan",
-    label: "Pemantauan",
-    singkat: "Pemantauan",
-    ket: "7,40 – 9,13% (kelas 3)",
-    kelas: [3],
+    nilai: "3 Waspada",
+    label: "Waspada",
+    nama: "Stunting rendah · sanitasi layak rendah",
+    ket: "stunting < 8,60% dan sanitasi layak < 71,33%",
     warna: "#92c5de",
   },
   {
-    nilai: "4 Relatif Rendah",
-    label: "Relatif Rendah",
-    singkat: "Relatif Rendah",
-    ket: "< 7,40% (kelas 1–2)",
-    kelas: [1, 2],
+    nilai: "4 Relatif Aman",
+    label: "Relatif Aman",
+    nama: "Stunting rendah · sanitasi layak tinggi",
+    ket: "stunting < 8,60% dan sanitasi layak ≥ 71,33%",
     warna: "#2166ac",
   },
 ];
 
-/** Tingkat prioritas sebuah kecamatan, dari kelas prevalensinya. */
-export function prioritas(row) {
-  const kelas = Number(row?.kelas ?? kelasStunting(row?.stunting_pct));
-  const kategori = KATEGORI_PRIORITAS.find((k) => k.kelas.includes(kelas));
-  return kategori?.nilai ?? KATEGORI_PRIORITAS[KATEGORI_PRIORITAS.length - 1].nilai;
+/** Kuadran sebuah kecamatan dari stunting_pct dan sanitasi_pct. */
+export function kuadran(row) {
+  const st = Number(row?.stunting_pct);
+  const sa = Number(row?.sanitasi_pct);
+  const stTinggi = st >= MEDIAN_STUNTING;
+  const saTinggi = sa >= MEDIAN_SANITASI;
+  if (stTinggi && !saTinggi) return KUADRAN[0].nilai;
+  if (stTinggi && saTinggi) return KUADRAN[1].nilai;
+  if (!stTinggi && !saTinggi) return KUADRAN[2].nilai;
+  return KUADRAN[3].nilai;
 }
 
-/** Kalimat alasan prioritas, mis. "prevalensi 16,69% ≥ 12,18% (kelas 5)". */
-export function alasanPrioritas(row) {
-  const v = Number(row?.stunting_pct);
-  const kelas = kelasStunting(v);
-  const kategori = KATEGORI_PRIORITAS.find((k) => k.kelas.includes(kelas));
-  return `prevalensi ${desimal(v)}% — ${kategori?.ket ?? `kelas ${kelas}`}`;
+/** Definisi kuadran lengkap untuk sebuah baris. */
+export function definisiKuadran(row) {
+  const nilai = kuadran(row);
+  return KUADRAN.find((k) => k.nilai === nilai) ?? KUADRAN[KUADRAN.length - 1];
+}
+
+/** Kalimat alasan kuadran, mis. "stunting 16,69% ≥ median 8,60%; sanitasi ...". */
+export function alasanKuadran(row) {
+  const st = Number(row?.stunting_pct);
+  const sa = Number(row?.sanitasi_pct);
+  const stTag = st >= MEDIAN_STUNTING ? "≥" : "<";
+  const saTag = sa >= MEDIAN_SANITASI ? "≥" : "<";
+  return (
+    `stunting ${desimal(st)}% ${stTag} median ${desimal(MEDIAN_STUNTING)}%; ` +
+    `sanitasi layak ${desimal(sa)}% ${saTag} median ${desimal(MEDIAN_SANITASI)}%`
+  );
 }

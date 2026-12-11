@@ -4,13 +4,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Web GIS Stunting Kabupaten Pemalang 2024 — Faktor Determinan</title>
+  <title>Web GIS Stunting &amp; Sanitasi Kabupaten Pemalang 2024</title>
   <meta name="description"
-    content="Web GIS interaktif prevalensi balita stunting di 14 kecamatan Kabupaten Pemalang, dengan sanitasi dan determinan lain sebagai faktor penjelas, berdasarkan Profil Kesehatan Kabupaten Pemalang 2024." />
+    content="Web GIS interaktif prevalensi balita stunting di 14 kecamatan Kabupaten Pemalang, dengan sembilan indikator sanitasi sebagai konteks keterkaitan, berdasarkan Profil Kesehatan Kabupaten Pemalang 2024." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Web GIS Stunting Kabupaten Pemalang 2024" />
+  <meta property="og:title" content="Web GIS Stunting &amp; Sanitasi Kabupaten Pemalang 2024" />
   <meta property="og:description"
-    content="Peta choropleth interaktif, dashboard analitik, dan data 14 kecamatan Kabupaten Pemalang." />
+    content="Peta choropleth interaktif, kuadran prioritas, tabel, dan data 14 kecamatan Kabupaten Pemalang." />
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23da562a'/%3E%3Cpath d='M6 20l6-7 5 5 9-11' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <script type="module" src="/src/main.js"></script>
@@ -28,7 +28,7 @@
 
       <div class="min-w-0 flex-1">
         <h1 class="truncate text-[15px] font-semibold leading-tight">
-          Web GIS Stunting Kabupaten Pemalang
+          Web GIS Stunting &amp; Sanitasi Pemalang
         </h1>
         <p class="truncate text-xs text-[var(--color-ink-3)]">
           Kabupaten Pemalang · Profil Kesehatan 2024
@@ -148,7 +148,7 @@
           <p class="mt-4 max-w-[62ch] text-[12px] leading-relaxed text-white/75">
             Di balik angka ini ada balita yang sedang bertumbuh. Peta dan
             peringkat di bawah menunjukkan kecamatan yang paling perlu
-            diprioritaskan.
+            diprioritaskan, dengan cakupan sanitasi sebagai konteks.
           </p>
 
           <!-- Kredit foto. Lokasi asli wajib terbaca: foto ini bukan dari
@@ -178,7 +178,7 @@
 
           <div class="card p-4">
             <p class="text-[13px] text-[var(--color-ink-2)]">
-              Prioritas Utama (kelas 5)
+              Prioritas Utama (kuadran stunting tinggi × sanitasi rendah)
             </p>
             <p id="kpi-prioritas" class="mt-3 text-2xl font-semibold leading-none">
               —
@@ -190,12 +190,12 @@
 
           <div class="card p-4">
             <p class="text-[13px] text-[var(--color-ink-2)]">
-              Prioritas Menengah (kelas 4)
+              Sanitasi layak di bawah median
             </p>
-            <p id="kpi-menengah" class="mt-3 text-2xl font-semibold leading-none">
+            <p id="kpi-sanitasi" class="mt-3 text-2xl font-semibold leading-none">
               —
             </p>
-            <p id="kpi-menengah-nama" class="mt-2 text-xs leading-relaxed text-[var(--color-ink-3)]">
+            <p id="kpi-sanitasi-nama" class="mt-2 text-xs leading-relaxed text-[var(--color-ink-3)]">
               —
             </p>
           </div>
@@ -233,9 +233,9 @@
           </button>
         </div>
 
-        <!-- Grafik: satu diagram batang peringkat. Hubungan antar-variabel
-             tidak digrafikkan di sini; analisisnya ada dalam laporan data
-             (95 variabel dengan koreksi FDR). -->
+        <!-- Grafik: satu diagram batang peringkat. Keterkaitan dengan sanitasi
+             tidak dihimpitkan ke peringkat; ringkasan dan korelasinya ada di
+             panel Info. -->
         <div class="grid gap-4">
           <!-- Bar chart -->
           <figure class="card flex flex-col p-5">
@@ -278,7 +278,7 @@
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
               <caption class="sr-only">
-                Prevalensi stunting, kelas lima kuantil, dan tingkat prioritas
+                Prevalensi stunting, kelas lima kuantil, dan kuadran prioritas
                 per kecamatan di Kabupaten Pemalang 2024
               </caption>
               <thead>
@@ -314,9 +314,9 @@
                     </button>
                   </th>
                   <th scope="col" class="px-4 py-2.5 font-medium">
-                    <button type="button" data-urut="prioritas"
+                    <button type="button" data-urut="kuadran"
                       class="flex items-center gap-1 transition hover:text-[var(--color-ink)]">
-                      Prioritas <span data-panah="prioritas" aria-hidden="true"></span>
+                      Kuadran <span data-panah="kuadran" aria-hidden="true"></span>
                     </button>
                   </th>
                 </tr>
@@ -334,15 +334,15 @@
     <section id="panel-peta" role="tabpanel" aria-labelledby="tab-peta" data-panel="peta" hidden>
       <!--
         Peta utama: kanvas Leaflet interaktif (src/map/*) dengan pan, zoom,
-        empat layer (stunting, determinan — 9 variabel pilih-pilih termasuk
-        sanitasi, tingkat prioritas, indeks kapasitas layanan), basemap, dan klik
+        tiga layer (prevalensi stunting, sembilan indikator sanitasi pilih-
+        pilih sebagai konteks, kuadran prioritas), basemap, dan klik
         kecamatan. Peta cetak hasil ekspor QGIS tidak disematkan di halaman;
         berkasnya tetap ada di public/peta/ untuk kebutuhan cetak.
       -->
       <div class="mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-4 py-6 sm:px-6">
         <p
           class="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-canvas)] px-4 py-2.5 text-[13px] leading-relaxed text-[var(--color-ink-2)]">
-          Analisis bersifat eksploratif: n = 14 kecamatan, tidak ada variabel signifikan setelah koreksi FDR.
+          Analisis bersifat eksploratif: n = 14 kecamatan, tidak ada indikator sanitasi yang signifikan setelah koreksi Benjamini–Hochberg (q terkecil 0,590).
         </p>
         <p id="peta-pengumuman" class="sr-only" aria-live="polite"></p>
 
@@ -367,38 +367,28 @@
 
                 <label
                   class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--color-hairline)] p-2.5 transition hover:bg-[var(--color-canvas)] has-[:checked]:border-[var(--color-sanitasi-2)] has-[:checked]:bg-[var(--color-canvas)]">
-                  <input type="radio" name="layer" value="determinan" class="mt-0.5 accent-[var(--color-sanitasi-2)]" />
+                  <input type="radio" name="layer" value="sanitasi" class="mt-0.5 accent-[var(--color-sanitasi-2)]" />
                   <span class="min-w-0">
-                    <span class="block text-sm font-medium">Determinan (pilih variabel)</span>
-                    <span class="block text-xs text-[var(--color-ink-3)]">Layer opsional; 9 dari 95 determinan yang
-                      punya nilai per kecamatan</span>
+                    <span class="block text-sm font-medium">Sanitasi (pilih indikator)</span>
+                    <span class="block text-xs text-[var(--color-ink-3)]">Sembilan indikator sanitasi per kecamatan;
+                      konteks keterkaitan</span>
                   </span>
                 </label>
 
                 <div class="-mt-0.5 pl-7">
-                  <label for="determinan-pilih" class="sr-only">Variabel determinan</label>
-                  <select id="determinan-pilih"
+                  <label for="sanitasi-pilih" class="sr-only">Indikator sanitasi</label>
+                  <select id="sanitasi-pilih"
                     class="w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2 py-1.5 text-xs text-[var(--color-ink)]">
                   </select>
                 </div>
 
                 <label
                   class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--color-hairline)] p-2.5 transition hover:bg-[var(--color-canvas)] has-[:checked]:border-[var(--color-hairline)] has-[:checked]:bg-[var(--color-canvas)]">
-                  <input type="radio" name="layer" value="prioritas" class="mt-0.5" />
+                  <input type="radio" name="layer" value="kuadran" class="mt-0.5" />
                   <span class="min-w-0">
-                    <span class="block text-sm font-medium">Tingkat prioritas</span>
-                    <span class="block text-xs text-[var(--color-ink-3)]">Empat tingkat dari kelas prevalensi
-                      stunting</span>
-                  </span>
-                </label>
-
-                <label
-                  class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--color-hairline)] p-2.5 transition hover:bg-[var(--color-canvas)] has-[:checked]:border-[var(--color-hairline)] has-[:checked]:bg-[var(--color-canvas)]">
-                  <input type="radio" name="layer" value="kapasitas" class="mt-0.5" />
-                  <span class="min-w-0">
-                    <span class="block text-sm font-medium">Indeks Kapasitas Layanan</span>
-                    <span class="block text-xs text-[var(--color-ink-3)]">Bukan indeks risiko; lihat catatan efek deteksi
-                      di Info</span>
+                    <span class="block text-sm font-medium">Kuadran prioritas</span>
+                    <span class="block text-xs text-[var(--color-ink-3)]">Stunting tinggi/rendah × sanitasi layak
+                      tinggi/rendah (median)</span>
                   </span>
                 </label>
               </div>
@@ -443,16 +433,12 @@
                   <dd id="terpilih-stunting" class="tnum text-right font-medium"></dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3">
-                  <dt id="terpilih-determinan-label" class="text-[var(--color-ink-2)]">Determinan</dt>
-                  <dd id="terpilih-determinan" class="tnum text-right font-medium"></dd>
+                  <dt class="text-[var(--color-ink-2)]">Kuadran</dt>
+                  <dd id="terpilih-kuadran" class="text-right font-medium"></dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3">
-                  <dt class="text-[var(--color-ink-2)]">Prioritas</dt>
-                  <dd id="terpilih-prioritas" class="text-right font-medium"></dd>
-                </div>
-                <div class="flex items-baseline justify-between gap-3">
-                  <dt class="text-[var(--color-ink-2)]">Kapasitas</dt>
-                  <dd id="terpilih-kapasitas" class="tnum text-right font-medium"></dd>
+                  <dt id="terpilih-sanitasi-label" class="text-[var(--color-ink-2)]">Sanitasi</dt>
+                  <dd id="terpilih-sanitasi" class="tnum text-right font-medium"></dd>
                 </div>
               </dl>
               <a id="terpilih-detail" href="#"
@@ -469,7 +455,7 @@
                  kanvas ini SETELAH tabs.js menggulir ke atas - halaman Peta
                  jadi mendarat dalam keadaan tergulir. -->
             <div id="kanvas-peta" class="h-[60vh] min-h-[420px] w-full lg:h-full lg:min-h-[520px]" role="application"
-              aria-label="Peta interaktif prevalensi stunting Kabupaten Pemalang 2024, 5 kelas kuantil; dapat diganti ke salah satu dari 9 determinan, tingkat prioritas, dan indeks kapasitas layanan"></div>
+              aria-label="Peta interaktif prevalensi stunting Kabupaten Pemalang 2024, 5 kelas kuantil; dapat diganti ke salah satu dari sembilan indikator sanitasi atau kuadran prioritas"></div>
 
             <!-- Legenda skala mengambang di atas peta -->
             <div
@@ -518,10 +504,10 @@
               <h3 class="text-[15px] font-semibold">Latar belakang</h3>
               <p class="mt-2 text-sm leading-relaxed text-[var(--color-ink-2)]">
                 Kabupaten Pemalang menghadapi persoalan gizi kronis yang perlu
-                dibaca bersama kondisi layanan dasarnya. <span class="font-medium text-[var(--color-ink)]">Stunting
-                sebagai fokus studi; 95 determinan — termasuk sanitasi — diuji
-                sebagai faktor penjelasnya.</span>
-                Sembilan di antaranya tersedia per kecamatan dan dipetakan di
+                dibaca bersama kondisi sanitasi wilayahnya. <span class="font-medium text-[var(--color-ink)]">Stunting
+                sebagai fokus studi; sembilan indikator sanitasi ditelaah sebagai
+                konteks keterkaitannya, bukan sebagai variabel penjelas tunggal.</span>
+                Kesembilan indikator tersedia per kecamatan dan dipetakan di
                 aplikasi ini. Analisis statistik konvensional belum mampu
                 menggambarkan dimensi keruangan dan variasi lokal antar-wilayah,
                 sehingga diperlukan visualisasi spasial untuk mengidentifikasi
@@ -537,12 +523,12 @@
                   <span>
                     <span class="font-medium text-[var(--color-ink)]">Profil Kesehatan Kabupaten Pemalang 2024</span>
                     — Dinas Kesehatan Kabupaten Pemalang. Menjadi sumber angka
-                    stunting (Tabel 48), akses fasilitas sanitasi (Tabel 81),
-                    STBM 5 pilar (Tabel 82), dan data calon pengantin
-                    (Tabel 53), serta tabel lain dalam profil yang sama untuk
-                    variabel determinan: sanitasi aman, ASI eksklusif, cakupan
-                    penimbangan balita, KK stop BABS, KK CTPS, dan desa 5 pilar
-                    STBM.
+                    stunting dan sembilan indikator sanitasi: sanitasi layak
+                    (Tabel 81), sanitasi aman, sanitasi bersama, sanitasi belum
+                    layak, akses sanitasi total, jamban sendiri (SBS),
+                    pengelolaan air limbah domestik rumah tangga (PALDRT), cuci
+                    tangan pakai sabun (CTPS), dan desa lima pilar STBM
+                    (Tabel 82).
                   </span>
                 </li>
                 <li class="flex gap-2">
@@ -573,9 +559,10 @@
                 <li class="flex gap-3">
                   <span
                     class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--color-canvas)] text-xs font-medium text-[var(--color-ink-2)]">3</span>
-                  <span>Klasifikasi lima kelas kuantil dan empat tingkat prioritas
-                    di QGIS. Break prevalensi stunting dipakai ulang di web agar
-                    warna peta layar sama dengan peta cetak; layout peta
+                  <span>Klasifikasi lima kelas kuantil dan pembagian empat kuadran
+                    pada median stunting (8,60%) dan median sanitasi layak
+                    (71,33%) di QGIS. Break prevalensi stunting dipakai ulang di
+                    web agar warna peta layar sama dengan peta cetak; layout peta
                     diekspor ke <code>public/peta/</code> sebagai lampiran
                     cetak.</span>
                 </li>
@@ -585,7 +572,7 @@
                   <span>Konversi Shapefile ke GeoJSON dengan penyederhanaan
                     geometri. GeoJSON menjadi satu-satunya sumber data untuk
                     peta Leaflet, tabel, grafik, dan unduhan. Klasifikasi layer
-                    determinan dihitung ulang di peramban dari 14 nilai
+                    indikator sanitasi dihitung ulang di peramban dari 14 nilai
                     kecamatan, sehingga tidak ada break yang ditulis tangan.</span>
                 </li>
               </ol>
@@ -597,24 +584,44 @@
                 <li>
                   <span class="font-medium text-[var(--color-ink)]">Home</span>
                   — tiga kartu ringkasan (rerata prevalensi, jumlah kecamatan
-                  Prioritas Utama, jumlah Prioritas Menengah), filter kelas dan
-                  pencarian, grafik peringkat, serta tabel per kecamatan yang
-                  dapat diurutkan dan dibuka per baris.
+                  Prioritas Utama, jumlah kecamatan dengan sanitasi layak di
+                  bawah median), filter kelas dan pencarian, grafik peringkat,
+                  serta tabel per kecamatan yang dapat diurutkan dan dibuka per
+                  baris.
                 </li>
                 <li>
                   <span class="font-medium text-[var(--color-ink)]">Peta</span>
-                  — empat layer: prevalensi stunting (lima kelas kuantil),
-                  determinan (sembilan variabel pilihan), tingkat prioritas
-                  (empat kategori), dan indeks kapasitas layanan. Klik satu
-                  poligon untuk membuka popup dan kartu kecamatan terpilih;
-                  basemap dapat diganti.
+                  — tiga layer: prevalensi stunting (lima kelas kuantil),
+                  sanitasi (sembilan indikator pilihan, lima kelas kuantil), dan
+                  kuadran prioritas (empat kategori). Klik satu poligon untuk
+                  membuka popup dan kartu kecamatan terpilih; basemap dapat
+                  diganti.
                 </li>
                 <li>
                   <span class="font-medium text-[var(--color-ink)]">Info</span>
-                  — sumber data, alur pengolahan, definisi indikator, dan
+                  — sumber data, alur pengolahan, ringkasan sembilan indikator
+                  sanitasi, korelasi eksploratif, definisi indikator, dan
                   keterbatasan yang perlu diketahui.
                 </li>
               </ul>
+            </div>
+
+            <div class="card p-5">
+              <h3 class="text-[15px] font-semibold">Ringkasan sembilan indikator sanitasi</h3>
+              <p class="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-3)]">
+                Rentang nilai antar-kecamatan (min, maks, rata-rata) beserta
+                kecamatan bernilai tertinggi dan terendah.
+              </p>
+              <div id="info-sanitasi-ringkas" class="mt-3">—</div>
+            </div>
+
+            <div class="card p-5">
+              <h3 class="text-[15px] font-semibold">Korelasi dengan prevalensi stunting</h3>
+              <p class="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-3)]">
+                Eksploratif. r = koefisien Pearson; q = nilai p setelah koreksi
+                Benjamini–Hochberg atas sembilan indikator.
+              </p>
+              <div id="info-korelasi" class="mt-3">—</div>
             </div>
 
             <div class="card border-[var(--color-warning)] p-5">
@@ -632,32 +639,26 @@
               <ul class="mt-3 flex list-disc flex-col gap-2.5 pl-5 text-sm leading-relaxed text-[var(--color-ink-2)]">
                 <li>
                   <span class="font-medium text-[var(--color-ink)]">Nilai sanitasi melebihi 100%.</span>
-                  Satu kecamatan — Warungpring (111,77%) — memiliki angka
-                  sanitasi layak di atas 100%. Nilai ini ditampilkan apa adanya
-                  agar konsisten dengan peta pada laporan, namun tidak
-                  mencerminkan proporsi yang sesungguhnya. Penyebab yang paling
-                  mungkin adalah ketidaksesuaian penyebut jumlah keluarga antara
-                  baris puskesmas yang cakupan wilayahnya tidak identik dalam
-                  Tabel 81. Angka ini sebaiknya dibaca sebagai
-                  <em>capaian program</em>, bukan proporsi rumah tangga. Di
-                  aplikasi, nilai di atas 100% tetap memakai kelas warna
-                  tertinggi dan diberi tanda ⚠ pada popup.
+                  Beberapa angka melewati 100%: Warungpring pada sanitasi layak
+                  (111,77%), akses sanitasi total (157,14%), dan jamban sendiri
+                  (156,94%), serta Ulujami pada desa lima pilar STBM (111,11%).
+                  Nilai ini ditampilkan apa adanya agar konsisten dengan peta
+                  pada laporan, namun tidak mencerminkan proporsi yang
+                  sesungguhnya. Penyebab yang paling mungkin adalah
+                  ketidaksesuaian penyebut jumlah keluarga antara baris
+                  puskesmas yang cakupan wilayahnya tidak identik. Angka ini
+                  sebaiknya dibaca sebagai <em>capaian program</em>, bukan
+                  proporsi rumah tangga. Di aplikasi, nilai di atas 100% tetap
+                  memakai kelas warna tertinggi dan diberi tanda ⚠ pada popup.
                 </li>
                 <li>
-                  <span class="font-medium text-[var(--color-ink)]">Tidak ada determinan yang signifikan.</span>
-                  Sembilan determinan yang dapat dipetakan hanyalah bagian dari
-                  95 variabel yang diuji; dengan n = 14 kecamatan, tidak satu pun
-                  signifikan setelah koreksi FDR. Peta determinan karena itu
-                  menunjukkan sebaran nilai antar-kecamatan, bukan bukti hubungan
-                  sebab-akibat dengan stunting.
-                </li>
-                <li>
-                  <span class="font-medium text-[var(--color-ink)]">Indeks kapasitas layanan bukan ukuran risiko.</span>
-                  Nilai tinggi berarti kapasitas layanan lebih baik, bukan
-                  prevalensi stunting yang lebih tinggi. Hubungan positif yang
-                  tampak (r ≈ +0,50) diduga kuat karena efek deteksi: kecamatan
-                  dengan pencatatan lebih baik menemukan lebih banyak kasus.
-                  Indeks ini tidak dipakai untuk menentukan prioritas.
+                  <span class="font-medium text-[var(--color-ink)]">Tidak ada indikator sanitasi yang signifikan.</span>
+                  Dengan n = 14 kecamatan, tidak satu pun dari sembilan indikator
+                  sanitasi berkorelasi signifikan dengan prevalensi stunting
+                  setelah koreksi Benjamini–Hochberg (q terkecil 0,590). Peta
+                  sanitasi karena itu menunjukkan sebaran nilai antar-kecamatan
+                  sebagai konteks, bukan bukti hubungan sebab-akibat dengan
+                  stunting.
                 </li>
                 <li>
                   <span class="font-medium text-[var(--color-ink)]">Skala analisis tingkat kecamatan.</span>
@@ -668,11 +669,11 @@
                 <li>
                   <span class="font-medium text-[var(--color-ink)]">Kelas memakai kuantil, bukan interval sama lebar.</span>
                   Prevalensi stunting memakai break tetap lima kelas yang sama
-                  dengan peta QGIS; layer determinan menghitung break kuantilnya
-                  dari 14 nilai kecamatan. Artinya tiap kelas memuat jumlah
-                  kecamatan yang kurang lebih sama, sehingga lebar rentang
-                  antarkelas tidak identik dan tidak boleh dibandingkan sebagai
-                  satuan tetap.
+                  dengan peta QGIS; layer indikator sanitasi menghitung break
+                  kuantilnya dari 14 nilai kecamatan. Artinya tiap kelas memuat
+                  jumlah kecamatan yang kurang lebih sama, sehingga lebar
+                  rentang antarkelas tidak identik dan tidak boleh dibandingkan
+                  sebagai satuan tetap.
                 </li>
               </ul>
             </div>
@@ -687,9 +688,9 @@
                 diverifikasi ulang.
               </p>
               <p class="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-3)]">
-                CSV memuat seluruh kolom sumber — termasuk sembilan determinan
-                dan indeks kapasitas layanan — tidak hanya kolom yang tampil di
-                tabel Home.
+                CSV memuat seluruh kolom sumber — termasuk sembilan indikator
+                sanitasi dan kuadran prioritas — tidak hanya kolom yang tampil
+                di tabel Home.
               </p>
               <div class="mt-4 flex flex-col gap-2">
                 <button type="button" data-unduh="geojson"
@@ -731,45 +732,36 @@
                 </div>
                 <div>
                   <dt class="font-medium text-[var(--color-ink)]">
-                    Akses sanitasi layak
+                    Kuadran prioritas (median split)
+                  </dt>
+                  <!-- Empat kuadran dirender dari KUADRAN di src/ui/info.js,
+                       supaya definisinya tidak bisa berbeda dengan peta.
+                       Container ini juga memuat nilai kedua median. -->
+                  <dd id="info-kuadran"
+                    class="mt-1 flex flex-col gap-2 text-xs leading-relaxed text-[var(--color-ink-2)]">
+                    —
+                  </dd>
+                </div>
+                <div>
+                  <dt class="font-medium text-[var(--color-ink)]">
+                    Sanitasi layak
                   </dt>
                   <dd class="mt-0.5 text-xs leading-relaxed text-[var(--color-ink-2)]">
                     Persentase keluarga dengan akses fasilitas sanitasi layak
                     (jamban sendiri atau bersama), terhadap total keluarga.
+                    Menjadi sumbu sanitasi pada kuadran.
                   </dd>
                 </div>
                 <div>
                   <dt class="font-medium text-[var(--color-ink)]">
-                    Prioritas intervensi
+                    Sembilan indikator sanitasi
                   </dt>
                   <dd class="mt-0.5 text-xs leading-relaxed text-[var(--color-ink-2)]">
-                    Empat kategori turunan langsung dari kelas prevalensi
-                    stunting: Prioritas Utama (kelas 5), Prioritas Menengah
-                    (kelas 4), Pemantauan (kelas 3), dan Relatif Rendah
-                    (kelas 1–2).
-                  </dd>
-                </div>
-                <div>
-                  <dt class="font-medium text-[var(--color-ink)]">
-                    Indeks kapasitas layanan
-                  </dt>
-                  <dd class="mt-0.5 text-xs leading-relaxed text-[var(--color-ink-2)]">
-                    Indeks gabungan kapasitas layanan per kecamatan, dibagi
-                    menjadi lima kelas kuantil. Nilai lebih tinggi berarti
-                    kapasitas lebih baik; indeks ini bukan ukuran risiko dan
-                    tidak dipakai untuk menentukan prioritas.
-                  </dd>
-                </div>
-                <div>
-                  <dt class="font-medium text-[var(--color-ink)]">
-                    Determinan yang dipetakan
-                  </dt>
-                  <dd class="mt-0.5 text-xs leading-relaxed text-[var(--color-ink-2)]">
-                    Sembilan dari 95 variabel yang diuji: sanitasi layak,
-                    sanitasi aman, jumlah KK sanitasi layak, ASI eksklusif,
-                    catin anemia, cakupan penimbangan balita, KK stop BABS,
-                    KK CTPS, dan desa 5 pilar STBM. Semuanya diperlakukan
-                    setara, tanpa variabel utama.
+                    Sanitasi layak, sanitasi aman, sanitasi bersama, sanitasi
+                    belum layak, akses sanitasi total, jamban sendiri (SBS),
+                    pengelolaan air limbah domestik rumah tangga (PALDRT), cuci
+                    tangan pakai sabun (CTPS), dan desa lima pilar STBM.
+                    Semuanya diperlakukan setara, tanpa variabel utama.
                   </dd>
                 </div>
               </dl>
@@ -808,9 +800,9 @@
   <footer
     class="mt-10 border-t border-[var(--color-hairline)] px-4 py-6 text-center text-xs text-[var(--color-ink-3)] sm:px-6">
     <p>
-      Web GIS Stunting Kabupaten Pemalang — Tugas Mata Kuliah
-      Sistem Informasi Geografis. Sanitasi dan determinan lain dipakai
-      sebagai faktor penjelas.
+      Web GIS Stunting &amp; Sanitasi Kabupaten Pemalang — Tugas Mata Kuliah
+      Sistem Informasi Geografis. Sanitasi ditelaah sebagai konteks
+      keterkaitan.
     </p>
     <p class="mt-1">
       Sumber: Profil Kesehatan Kabupaten Pemalang 2024
