@@ -298,7 +298,7 @@ function barisKredit(f, peran) {
 }
 
 const PERAN = {
-  hero: "latar hero halaman Home",
+  hero: "latar hero halaman Beranda",
   band: "pita sebelum tabel data",
   peta: "masthead halaman Peta",
   info: "masthead halaman Info",
