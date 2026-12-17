@@ -22,7 +22,7 @@ import {
 import { jalankanUnduh } from "./ui/export.js";
 import { initFoto } from "./ui/galeri.js";
 import { initScrollAnimation } from "./ui/scroll.js";
-import { initInfo, gambarInfo } from "./ui/info.js";
+import { initInfo, gambarInfo, isiKorelasiRingkas } from "./ui/info.js";
 
 import { initTema, siklusTema, onTema, isGelap, getMode } from "./tokens.js";
 import { buatPeta, ukuranUlang } from "./map/init.js";
@@ -133,6 +133,11 @@ async function mulai() {
 
     /* --- panel Info: ringkasan sanitasi & korelasi ------------------------- */
     gambarInfo(semua);
+
+    /* --- Home: ringkasan korelasi stunting × sanitasi -----------------------
+       Dihitung dari 14 kecamatan penuh (bukan hasil filter) memakai
+       korelasiSanitasi() yang sama dengan tabel korelasi panel Info. */
+    isiKorelasiRingkas(semua);
 
     /* --- filter ------------------------------------------------------------ */
     initFilter(semua.length);

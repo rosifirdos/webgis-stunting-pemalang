@@ -170,6 +170,55 @@ export function isiKorelasi(rows) {
     </p>`;
 }
 
+/**
+ * Ringkasan korelasi untuk halaman Home. Narasinya digenerate dari hitungan
+ * korelasiSanitasi() yang sama dengan tabel panel Info, supaya dua halaman
+ * tidak bisa berbeda. Korelasi dilaporkan eksploratif tanpa klaim
+ * sebab-akibat.
+ */
+export function isiKorelasiRingkas(rows) {
+  const wadah = el("home-korelasi");
+  if (!wadah || !rows?.length) return;
+
+  const data = korelasiSanitasi(rows);
+  const layak = data.find((d) => d.field === "sanitasi_pct") ?? data[0];
+  // korelasiSanitasi mengurutkan menaik menurut p, jadi baris pertama
+  // adalah asosiasi terkuat di antara sembilan indikator.
+  const terkuat = data[0];
+  const qMin = Math.min(...data.map((d) => d.q));
+
+  const kekuatan = (r) => {
+    const a = Math.abs(r);
+    return a < 0.3 ? "lemah" : a < 0.5 ? "sedang" : "kuat";
+  };
+  const arahTeks =
+    layak.r < 0
+      ? "kecamatan dengan cakupan sanitasi layak lebih tinggi cenderung memiliki prevalensi stunting lebih rendah"
+      : "kecamatan dengan cakupan sanitasi layak lebih tinggi cenderung memiliki prevalensi stunting lebih tinggi";
+
+  const ketSignifikan = data.some((d) => d.signifikan)
+    ? `Indikator dengan q &lt; 0,05 ditandai tebal pada tabel lengkap di halaman Info.`
+    : `Tidak ada indikator yang signifikan setelah koreksi Benjamini–Hochberg (q terkecil ${angka(
+        qMin,
+        3
+      )}), sehingga kesembilannya dibaca sebagai konteks keterkaitan, bukan faktor penyebab.`;
+
+  wadah.innerHTML = `
+    <p class="text-sm leading-relaxed text-[var(--color-ink-2)]">
+      Korelasi <span class="font-medium text-[var(--color-ink)]">sanitasi layak</span>
+      terhadap prevalensi stunting sebesar
+      <span class="tnum font-medium text-[var(--color-ink)]">r = ${angka(layak.r, 3)}</span>
+      — hubungan ${kekuatan(layak.r)} berarah ${layak.r < 0 ? "negatif" : "positif"}:
+      ${arahTeks}.
+    </p>
+    <p class="mt-2 text-sm leading-relaxed text-[var(--color-ink-2)]">
+      Asosiasi terkuat di antara sembilan indikator ada pada
+      <span class="font-medium text-[var(--color-ink)]">${terkuat.nama}</span>
+      (<span class="tnum">r = ${angka(terkuat.r, 3)}</span>).
+      ${ketSignifikan}
+    </p>`;
+}
+
 /** Bagian statis panel Info (tidak bergantung pada data). */
 export function initInfo() {
   isiDefinisiKelas();
