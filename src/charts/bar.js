@@ -81,7 +81,11 @@ export function gambarBar(rows, { onPilih } = {}) {
         e.native.target.style.cursor = els.length ? "pointer" : "default";
       },
       layout: { padding: { right: 46, top: 24, bottom: 2 } },
-      interaction: { mode: "index", intersect: false },
+      // axis: "y" wajib untuk batang horizontal. Tanpa itu mode "index"
+      // memakai axis "x" bawaan, sehingga tooltip mengikuti kecamatan yang
+      // ujung batangnya paling dekat dengan posisi-x kursor — bukan baris
+      // yang sedang disorot (sorot Ampelgading bisa memunculkan Petarukan).
+      interaction: { mode: "index", intersect: false, axis: "y" },
       scales: {
         x: {
           beginAtZero: true,
