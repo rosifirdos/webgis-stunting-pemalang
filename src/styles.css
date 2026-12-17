@@ -311,6 +311,41 @@ body {
   display: none;
 }
 
+/* Label permanen nama kecamatan di atas poligon. Berdiri sendiri di marker
+   pane, jadi tampil di semua layer (stunting, sanitasi, kuadran) dan tidak
+   menimpa tooltip hover yang terikat ke poligon. Pil setengah transparan
+   menjaga keterbacaan di atas warna kelas terang maupun gelap tanpa
+   menutupi peta. */
+.peta-label-wadah {
+  background: none;
+  border: none;
+}
+.peta-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-hairline) 85%, transparent);
+  border-radius: 999px;
+  padding: 1px 7px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+/* Kecamatan terpilih: labelnya ditegaskan mengikuti poligon. */
+.peta-label-aktif .peta-label {
+  background: var(--color-surface);
+  border-color: var(--color-ink);
+  font-weight: 700;
+}
+
 /* ==========================================================================
    Grafik & kartu
    ========================================================================== */

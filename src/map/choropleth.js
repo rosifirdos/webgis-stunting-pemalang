@@ -26,10 +26,100 @@ let perluFit = false;
 // Kecamatan yang tersaring keluar oleh filter: tetap tampil sebagai konteks
 // keruangan, tapi diredupkan supaya yang tersaring jelas terbaca sebagai fokus.
 let keluarFilter = new Set();
+// Label permanen nama kecamatan. Layer terpisah di marker pane supaya tampil
+// di semua panel (stunting, sanitasi, kuadran) dan tidak menimpa tooltip
+// hover yang terikat ke poligon.
+let layerLabel = null;
+let labelMarker = new Map();
 
 /** Baris statistik yang kaya (kelas dll) untuk sebuah feature. */
 function baris(feature) {
   return indeksRow.get(feature.properties.kecamatan) ?? feature.properties;
+}
+
+/**
+ * Titik berat poligon (shoelace) untuk memosisikan label. Pusat bounding box
+ * bisa jatuh di luar poligon berbentuk irreguler; untuk MultiPolygon, cincin
+ * dengan luas terbesar yang dipakai supaya label tidak mendarat di enclave.
+ */
+function centroid(feature) {
+  const g = feature.geometry;
+  const poligon =
+    g?.type === "Polygon"
+      ? [g.coordinates]
+      : g?.type === "MultiPolygon"
+        ? g.coordinates
+        : null;
+  if (!poligon) return null;
+
+  let terbaik = null;
+  let luasTerbaik = 0;
+  for (const poly of poligon) {
+    const ring = poly[0];
+    let a = 0;
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0];
+      const yi = ring[i][1];
+      const xj = ring[j][0];
+      const yj = ring[j][1];
+      const f = xj * yi - xi * yj;
+      a += f;
+      cx += (xi + xj) * f;
+      cy += (yi + yj) * f;
+    }
+    a *= 0.5;
+    if (Math.abs(a) > luasTerbaik) {
+      luasTerbaik = Math.abs(a);
+      // Koordinat GeoJSON [lng, lat]; a bertanda, tapi pembagian ikut
+      // menormalkan tandanya.
+      terbaik = a !== 0
+        ? L.latLng(cy / (6 * a), cx / (6 * a))
+        : L.latLng(ring[0][1], ring[0][0]);
+    }
+  }
+  return terbaik;
+}
+
+/** Bangun label nama kecamatan di atas poligon, sekali bersama layerGeo. */
+function bangunLabel(geojson, peta) {
+  labelMarker.clear();
+  layerLabel = L.layerGroup().addTo(peta);
+
+  for (const feature of geojson.features) {
+    const nama = feature.properties.kecamatan;
+    const titik = centroid(feature);
+    if (!titik) continue;
+
+    const marker = L.marker(titik, {
+      // iconSize [0,0] memindahkan penjangkaran ke titik centroid; span di
+      // dalamnya yang mengatur ukuran dan memusatkan diri lewat CSS.
+      icon: L.divIcon({
+        className: "peta-label-wadah",
+        html: `<span class="peta-label">${nama}</span>`,
+        iconSize: [0, 0],
+      }),
+      keyboard: false,
+      interactive: false,
+    });
+    marker.feature = feature;
+    labelMarker.set(nama, marker);
+    layerLabel.addLayer(marker);
+  }
+  labelMarker.forEach((_, nama) => gayaLabel(nama));
+}
+
+/** Selaraskan label dengan keadaan filter dan pilihan saat ini. */
+function gayaLabel(nama) {
+  const marker = labelMarker.get(nama);
+  if (!marker?._icon) return;
+  marker.setOpacity(keluarFilter.has(nama) ? 0.4 : 1);
+  if (nama === namaTerpilih) {
+    L.DomUtil.addClass(marker._icon, "peta-label-aktif");
+  } else {
+    L.DomUtil.removeClass(marker._icon, "peta-label-aktif");
+  }
 }
 
 function gaya(feature, { hover = false } = {}) {
@@ -160,6 +250,9 @@ export function gambarChoropleth(peta, geojson, rows, { pilih: onPilih }) {
     onEachFeature: pasangInteraksi,
   }).addTo(peta);
 
+  // Label nama kecamatan menyusul poligon supaya urutan pemasangannya sama.
+  bangunLabel(geojson, peta);
+
   // Seluruh kabupaten harus masuk bingkai. Perhitungannya belum bisa
   // dilakukan sekarang: panel peta masih tersembunyi saat halaman dimuat,
   // dan wadah berukuran 0x0 membuat fitBounds memilih zoom yang salah.
@@ -192,6 +285,9 @@ export function gambarUlang() {
   if (!layerGeo) return;
   layerGeo.eachLayer((l) => l.setStyle(gaya(l.feature)));
   angkatTerpilih();
+  // Label tidak bergantung pada layer aktif, tapi ia harus mengikuti
+  // keadaan filter dan pilihan yang mungkin berubah bersamaan.
+  labelMarker.forEach((_, nama) => gayaLabel(nama));
 }
 
 /**
@@ -231,6 +327,7 @@ export function pilih(nama, { bukaPopup = false, geser = false } = {}) {
     }
   });
   angkatTerpilih();
+  labelMarker.forEach((_, nama) => gayaLabel(nama));
 }
 
 /** Batasi peta ke seluruh kecamatan (dipakai tombol "Reset tampilan"). */
